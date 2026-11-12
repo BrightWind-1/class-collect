@@ -1,0 +1,13 @@
+{
+  "name": "class-collect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "班级收作业 / 收截图工具：导入名单，同学自选名字上传，班长实时看谁没交",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
