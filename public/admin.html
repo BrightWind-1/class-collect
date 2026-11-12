@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>班长后台 · 班级收集</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --indigo:#4f46e5;--indigo-2:#6366f1;--ink:#111827;--sub:#6b7280;
+    --line:#e8e9f2;--bg:#f4f5fa;--card:#fff;
+    --ok:#0f9d68;--ok-bg:#e7f7ef;--warn:#c2740a;--warn-bg:#fef3e2;--danger:#dd3f42;--danger-bg:#fdecec;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:30px;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+  /* 登录 */
+  .login{max-width:360px;margin:14vh auto 0;padding:0 20px;text-align:center}
+  .login .logo{font-size:40px}
+  .login h1{font-size:20px;margin:10px 0 4px}
+  .login p{color:var(--sub);font-size:13.5px;margin:0 0 22px}
+  .login input{width:100%;text-align:center;font-size:17px;letter-spacing:2px;padding:13px}
+  input[type=text],input[type=password],textarea,select{
+    width:100%;font-family:inherit;font-size:14.5px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;outline:none;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--indigo-2);box-shadow:0 0 0 3px rgba(99,102,241,.13)}
+  textarea{resize:vertical;min-height:120px;line-height:1.7}
+  .btn{
+    border:0;border-radius:11px;padding:12px 16px;font-family:inherit;font-size:14.5px;
+    font-weight:650;cursor:pointer;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;
+    transition:.15s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.55}
+  .btn.w{width:100%;margin-top:12px}
+  .btn.sm{padding:8px 13px;font-size:13px;border-radius:9px}
+  .btn.gray{background:#eef0f7;color:#414a63}
+  .btn.red{background:#fdecec;color:var(--danger)}
+  .btn.line{background:#fff;color:var(--indigo);border:1px solid #dfdcf9}
+
+  /* 顶栏 */
+  .top{
+    background:linear-gradient(135deg,#3f3a9e,#4f46e5 60%,#7c5cf0);color:#fff;
+    padding:13px 0 17px;border-radius:0 0 20px 20px;position:sticky;top:0;z-index:20;
+    box-shadow:0 6px 20px -12px rgba(79,70,229,.8);
+  }
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .top .t1{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:7px}
+  .top .t2{font-size:11.5px;opacity:.8}
+  .top .out{border:0;background:rgba(255,255,255,.18);color:#fff;font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;cursor:pointer}
+
+  /* 统计 */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 0}
+  .stat{background:#fff;border-radius:13px;padding:11px 10px;text-align:center;box-shadow:0 2px 8px -4px rgba(17,24,39,.1)}
+  .stat .v{font-size:19px;font-weight:750;color:var(--indigo);line-height:1.2}
+  .stat .l{font-size:11.5px;color:var(--sub);margin-top:1px}
+  .stat.warn .v{color:var(--danger)}
+
+  /* tabs */
+  .tabs{display:flex;gap:5px;background:#e9ebf5;padding:4px;border-radius:12px;margin:14px 0}
+  .tab{flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13.5px;font-weight:600;color:#5a6480;cursor:pointer;border:0;background:transparent;font-family:inherit}
+  .tab.on{background:#fff;color:var(--indigo);box-shadow:0 2px 6px -2px rgba(17,24,39,.16)}
+
+  /* 任务卡 */
+  .tc{background:#fff;border-radius:16px;padding:14px 15px;margin-bottom:11px;box-shadow:0 2px 10px -5px rgba(17,24,39,.12)}
+  .tc-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .tc-t{font-weight:680;font-size:15.5px;word-break:break-word}
+  .tc-m{font-size:12px;color:var(--sub);margin-top:3px;display:flex;gap:9px;flex-wrap:wrap}
+  .tc-m .late{color:var(--warn)}
+  .bar{height:7px;border-radius:99px;background:#eef0f7;margin:10px 0 4px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4f46e5,#7c5cf0);transition:width .4s}
+  .bar.full i{background:linear-gradient(90deg,#0f9d68,#2fc389)}
+  .prog{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+  .prog b{color:var(--ink)}
+
+  .sec{margin-top:13px}
+  .sec-t{font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+  .sec-t .cnt{background:#f1f2f8;color:#5a6480;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    font-size:13px;padding:6px 11px;border-radius:9px;border:0;font-family:inherit;cursor:pointer;
+    background:var(--ok-bg);color:#0b7d54;font-weight:600;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .chip.miss{background:var(--danger-bg);color:#b92b2e}
+  .chip .n{font-weight:500;opacity:.7;font-size:11px;margin-left:3px}
+  .all-done{
+    background:var(--ok-bg);color:#0b7d54;border-radius:11px;padding:11px 13px;font-size:13.5px;font-weight:600;text-align:center;
+  }
+  .none-msg{font-size:13px;color:var(--sub);padding:4px 0}
+
+  .acts{display:flex;gap:7px;margin-top:13px;flex-wrap:wrap}
+  .detail{background:#f8f9fd;border-radius:11px;padding:10px 12px;margin-top:9px;font-size:13px}
+  .detail .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #e6e8f2}
+  .detail .row:last-child{border-bottom:0}
+  .detail a{color:var(--indigo);text-decoration:none;word-break:break-all}
+  .detail .meta{color:var(--sub);font-size:11.5px}
+
+  /* 进度总览小表 */
+  .mini{font-size:12.5px;color:var(--sub);margin-top:14px;text-align:center}
+
+  /* 表单 */
+  .form{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px -5px rgba(17,24,39,.12);margin-bottom:12px}
+  .form .f{margin-bottom:12px}
+  .form label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  .row2{display:flex;gap:10px;align-items:center}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#374151}
+  .switch input{width:auto}
+  .hintline{font-size:12px;color:var(--sub);margin-top:5px;line-height:1.6}
+  .del{color:var(--danger);background:transparent;border:0;font-family:inherit;font-size:13px;cursor:pointer;padding:6px 4px}
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);
+    background:rgba(17,24,39,.93);color:#fff;padding:10px 19px;border-radius:11px;
+    font-size:13.5px;z-index:99;opacity:0;transition:.2s;pointer-events:none;max-width:88vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .hide{display:none!important}
+  .tagline{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#eef0fb;color:#4f46e5;font-weight:600}
+  .tagline.gray{background:#f1f2f7;color:#7b849b}
+  .tagline.amber{background:var(--warn-bg);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login" class="login">
+  <div class="logo">🔐</div>
+  <h1>班长后台</h1>
+  <p>输入管理口令查看谁交了、谁没交<br><span style="color:#9ca3af">默认口令 1234，进去后记得改</span></p>
+  <input type="password" id="codeInput" placeholder="管理口令" autocomplete="off">
+  <button class="btn w" id="loginBtn">进入后台</button>
+</div>
+
+<!-- 主界面 -->
+<div id="main" class="hide">
+  <div class="top">
+    <div class="wrap">
+      <div>
+        <div class="t1">📋 <span id="topName">班级收集</span> · 后台</div>
+        <div class="t2" id="topSub">管理收集任务和名单</div>
+      </div>
+      <button class="out" id="logoutBtn">退出</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="v" id="sTasks">0</div><div class="l">进行中任务</div></div>
+      <div class="stat"><div class="v" id="sPeople">0</div><div class="l">名单人数</div></div>
+      <div class="stat warn"><div class="v" id="sMiss">0</div><div class="l">待收总人次</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="ov">收作业情况</button>
+      <button class="tab" data-tab="tasks">任务管理</button>
+      <button class="tab" data-tab="roster">名单</button>
+      <button class="tab" data-tab="set">设置</button>
+    </div>
+
+    <div id="tab-ov"></div>
+    <div id="tab-tasks" class="hide"></div>
+    <div id="tab-roster" class="hide"></div>
+    <div id="tab-set" class="hide"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+let code = localStorage.getItem('cc_admin') || '';
+let data = { settings: {}, roster: [], tasks: [], submissions: [] };
+
+function toast(m, ms) {
+  const t = $('#toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), ms || 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmt(ts) {
+  if (!ts) return '';
+  const d = new Date(ts), p = (x) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function dlText(dl) {
+  if (!dl) return '不限时间';
+  const d = new Date(dl.replace(' ', 'T'));
+  if (isNaN(d)) return dl;
+  const p = (x) => String(x).padStart(2, '0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function isOver(dl) {
+  if (!dl) return false;
+  const d = new Date(dl.replace(' ', 'T'));
+  return !isNaN(d) && Date.now() > d.getTime();
+}
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('已复制');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('已复制'); } catch (x) { toast('复制失败，请手动选择'); }
+    ta.remove();
+  }
+}
+
+/* ---------------- 接口 ---------------- */
+async function api(path, body) {
+  const opt = body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, code }) }
+    : {};
+  const url = body ? path : path + (path.indexOf('?') >= 0 ? '&' : '?') + 'code=' + encodeURIComponent(code);
+  const r = await fetch(url, opt).then((x) => x.json());
+  if (!r.ok) throw new Error(r.error || '操作失败');
+  return r;
+}
+async function loadAll() {
+  data = await api('/api/admin/summary');
+  render();
+}
+
+/* ---------------- 登录 ---------------- */
+$('#loginBtn').addEventListener('click', doLogin);
+$('#codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+async function doLogin() {
+  const v = $('#codeInput').value.trim();
+  if (!v) return toast('请输入口令');
+  code = v;
+  try {
+    await api('/api/admin/verify', {});
+    localStorage.setItem('cc_admin', v);
+    $('#login').classList.add('hide');
+    $('#main').classList.remove('hide');
+    await loadAll();
+    const h = (location.hash || '').replace('#', '');
+    if (h === 'tasks' || h === 'roster' || h === 'set' || h === 'ov') switchTab(h);
+  } catch (e) {
+    code = '';
+    toast(e.message || '口令不对');
+  }
+}
+$('#logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('cc_admin');
+  code = '';
+  $('#main').classList.add('hide');
+  $('#login').classList.remove('hide');
+  $('#codeInput').value = '';
+});
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  $('#topName').textContent = data.settings.className || '班级收集';
+  document.title = (data.settings.className || '班级') + ' · 后台';
+
+  const active = data.tasks.filter((t) => !t.archived);
+  const roster = data.roster;
+  let miss = 0;
+  active.forEach((t) => {
+    const names = new Set(data.submissions.filter((s) => s.taskId === t.id).map((s) => s.name));
+    roster.forEach((n) => { if (!names.has(n)) miss++; });
+  });
+  $('#sTasks').textContent = active.length;
+  $('#sPeople').textContent = roster.length;
+  $('#sMiss').textContent = miss;
+  $('#topSub').textContent = `${active.length} 个进行中任务 · 名单 ${roster.length} 人`;
+
+  renderOverview();
+  renderTasks();
+  renderRoster();
+  renderSettings();
+}
+
+const openDetail = new Set();
+const showArchived = new Set();
+
+function taskBlock(t) {
+  const subs = data.submissions.filter((s) => s.taskId === t.id);
+  const byName = new Map(subs.map((s) => [s.name, s]));
+  const roster = data.roster.slice();
+  subs.forEach((s) => { if (!roster.includes(s.name)) roster.push(s.name); });
+  const missing = roster.filter((n) => !byName.has(n));
+  const done = subs.length;
+  const total = roster.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const over = isOver(t.deadline);
+
+  const missChips = missing.length
+    ? `<div class="chips">${missing.map((n) => `<span class="chip miss">${esc(n)}</span>`).join('')}</div>`
+    : `<div class="all-done">🎉 ${total ? '全员已交齐' : '还没有导入名单'}</div>`;
+
+  const doneChips = subs.length
+    ? `<div class="chips">${subs
+        .slice()
+        .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt))
+        .map((s) => {
+          const dline = t.deadline ? new Date(String(t.deadline).replace(' ', 'T')).getTime() : 0;
+          const late = dline && !isNaN(dline) && (s.updatedAt || s.createdAt) > dline;
+          return `<button class="chip ${openDetail.has(s.id) ? 'on' : ''}" data-detail="${s.id}">${esc(s.name)}<span class="n">${(s.files || []).length}个${late ? ' · 迟交' : ''}</span></button>`;
+        })
+        .join('')}</div>`
+    : `<div class="none-msg">还没有人提交</div>`;
+
+  const detailRows = subs
+    .filter((s) => openDetail.has(s.id))
+    .map((s) => `
+      <div class="detail">
+        <div style="font-weight:700;margin-bottom:4px">${esc(s.name)}
+          <button class="del" data-delsub="${s.id}" style="float:right">删除这条</button></div>
+        <div class="meta">提交时间 ${fmt(s.updatedAt || s.createdAt)}${s.resubmits ? ` · 改过 ${s.resubmits} 次` : ''}</div>
+        ${s.note ? `<div style="margin:6px 0 4px">备注：${esc(s.note)}</div>` : ''}
+        ${(s.files || []).length
+          ? (s.files || []).map((f, i) => `<div class="row"><a href="/file?sid=${s.id}&i=${i}" target="_blank">${esc(f.name)}</a><span class="meta">${(f.size/1024).toFixed(0)}KB</span></div>`).join('')
+          : `<div class="meta">没有附件</div>`}
+      </div>`).join('');
+
+  return `
+  <div class="tc">
+    <div class="tc-h">
+      <div>
+        <div class="tc-t">${esc(t.title)} ${t.archived ? '<span class="tagline gray">已归档</span>' : ''}</div>
+        <div class="tc-m">
+          <span>${t.deadline ? `${over ? '已截止' : '截止'} ${dlText(t.deadline)}` : '不限时间'}</span>
+          <span>·</span>
+          <span>${t.allowResubmit ? '可重复提交' : '只能交一次'}</span>
+        </div>
+      </div>
+    </div>
+    <div class="bar ${total && done >= total ? 'full' : ''}"><i style="width:${pct}%"></i></div>
+    <div class="prog"><span>已交 <b>${done}</b> 人</span><span>共 ${total} 人 · ${pct}%</span></div>
+
+    <div class="sec">
+      <div class="sec-t">还没交 <span class="cnt">${missing.length}</span></div>
+      ${missChips}
+    </div>
+    <div class="sec">
+      <div class="sec-t">已交 <span class="cnt">${subs.length}</span> <span style="font-weight:400;color:#9ca3af">点名字看文件</span></div>
+      ${doneChips}
+      ${detailRows}
+    </div>
+
+    <div class="acts">
+      <button class="btn sm gray" data-copy="${t.id}">复制未交名单</button>
+      <a class="btn sm line" style="text-decoration:none;display:inline-block" href="/api/admin/csv?taskId=${t.id}&code=${encodeURIComponent(code)}">导出Excel(CSV)</a>
+      <a class="btn sm line" style="text-decoration:none;display:inline-block" href="/api/admin/zip?taskId=${t.id}&code=${encodeURIComponent(code)}">打包下载文件</a>
+      <a class="btn sm gray" style="text-decoration:none;display:inline-block" href="/" target="_blank">打开学生端</a>
+    </div>
+  </div>`;
+}
+
+function renderOverview() {
+  const box = $('#tab-ov');
+  const list = data.tasks.filter((t) => !t.archived);
+  const archived = data.tasks.filter((t) => t.archived);
+  if (!data.tasks.length) {
+    box.innerHTML = `<div class="form" style="text-align:center;padding:34px 20px">
+      <div style="font-size:32px">🗂️</div>
+      <div style="font-weight:700;margin:8px 0 4px">还没有收集任务</div>
+      <div class="hintline">先去「任务管理」建一个，比如「安全教育截图」</div>
+      <button class="btn" style="margin-top:14px" onclick="switchTab('tasks')">去创建任务</button>
+    </div>`;
+    return;
+  }
+  let html = list.map(taskBlock).join('');
+  if (archived.length) {
+    html += `<div style="margin:6px 0 10px;font-size:13px;color:#6b7280;display:flex;justify-content:space-between;align-items:center">
+      <span>已归档任务 ${archived.length} 个</span>
+      <button class="btn sm gray" id="toggleArch">${showArchived.has('all') ? '收起' : '展开查看'}</button></div>`;
+    if (showArchived.has('all')) html += archived.map(taskBlock).join('');
+  }
+  box.innerHTML = html;
+
+  box.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const t = data.tasks.find((x) => x.id === b.dataset.copy);
+      const subs = data.submissions.filter((s) => s.taskId === t.id);
+      const names = new Set(subs.map((s) => s.name));
+      const roster = data.roster.slice();
+      subs.forEach((s) => { if (!roster.includes(s.name)) roster.push(s.name); });
+      const miss = roster.filter((n) => !names.has(n));
+      if (!miss.length) return toast('全员已交齐，没有未交的人 🎉');
+      copy(`【${t.title}】还没交（${miss.length}人）：\n` + miss.join('、'));
+    });
+  });
+  box.querySelectorAll('[data-detail]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.detail;
+      if (openDetail.has(id)) openDetail.delete(id); else openDetail.add(id);
+      renderOverview();
+    });
+  });
+  box.querySelectorAll('[data-delsub]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      if (!confirm('删除这位同学的提交？文件会一起删掉，不可恢复。')) return;
+      try { await api('/api/admin/submission/delete', { id: b.dataset.delsub }); await loadAll(); toast('已删除'); }
+      catch (e) { toast(e.message); }
+    });
+  });
+  const ta = $('#toggleArch');
+  if (ta) ta.addEventListener('click', () => {
+    if (showArchived.has('all')) showArchived.delete('all'); else showArchived.add('all');
+    renderOverview();
+  });
+}
+
+/* ---------------- 任务管理 ---------------- */
+let editingTask = null;
+function renderTasks() {
+  const box = $('#tab-tasks');
+  const t = editingTask || {};
+  const isEdit = !!(editingTask && editingTask.id);
+  box.innerHTML = `
+    <div class="form">
+      <div style="font-weight:700;margin-bottom:12px">${isEdit ? '编辑任务' : '新建收集任务'}</div>
+      <div class="f"><label>收什么？（标题）</label>
+        <input type="text" id="fTitle" placeholder="例如：安全教育截图" value="${esc(t.title || '')}"></div>
+      <div class="f"><label>说明（选填）</label>
+        <textarea id="fDesc" style="min-height:70px" placeholder="例如：把完成页面完整的截图发上来，要能看到名字">${esc(t.desc || '')}</textarea></div>
+      <div class="f"><label>截止时间（选填）</label>
+        <input type="datetime-local" id="fDeadline" value="${esc(t.deadline || '')}">
+        <div class="hintline">留空表示不限时间、一直能交。点击输入框会弹出时间选择器。</div></div>
+      <div class="f"><label>需要同学额外填什么？（选填）</label>
+        <input type="text" id="fNote" placeholder="例如：学号；留空则不需要填" value="${esc(t.noteLabel || '')}"></div>
+      <div class="f"><label class="switch"><input type="checkbox" id="fResubmit" ${t.allowResubmit !== false ? 'checked' : ''}> 允许同学自己重新提交 / 撤销</label></div>
+      ${isEdit ? `<div class="f"><label class="switch"><input type="checkbox" id="fArchived" ${t.archived ? 'checked' : ''}> 归档（收完了，从学生端隐藏）</label></div>` : ''}
+      <div style="display:flex;gap:9px">
+        <button class="btn" id="saveTask">${isEdit ? '保存修改' : '创建任务'}</button>
+        ${isEdit ? `<button class="btn gray" id="cancelEdit">取消</button>` : ''}
+      </div>
+    </div>
+    <div class="form" style="padding:14px">
+      <div style="font-weight:700;margin-bottom:9px">全部任务（${data.tasks.length}）</div>
+      ${data.tasks.length ? data.tasks.map((x) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #eceef5">
+          <div style="min-width:0">
+            <div style="font-weight:600;font-size:14px">${esc(x.title)}
+              ${x.archived ? '<span class="tagline gray">已归档</span>' : ''}
+              ${isOver(x.deadline) ? '<span class="tagline amber">已截止</span>' : ''}</div>
+            <div style="font-size:11.5px;color:#6b7280">${x.deadline ? dlText(x.deadline) : '不限时间'} · ${data.submissions.filter((s) => s.taskId === x.id).length} 人已交</div>
+          </div>
+          <div style="display:flex;gap:2px;flex:0 0 auto">
+            <button class="btn sm gray" data-edit="${x.id}">编辑</button>
+            <button class="del" data-del="${x.id}">删除</button>
+          </div>
+        </div>`).join('') : '<div class="none-msg">还没有任务</div>'}
+    </div>`;
+
+  $('#saveTask').addEventListener('click', async () => {
+    const title = $('#fTitle').value.trim();
+    if (!title) return toast('给任务起个标题');
+    const task = {
+      title,
+      desc: $('#fDesc').value.trim(),
+      deadline: $('#fDeadline').value.trim(),
+      noteLabel: $('#fNote').value.trim(),
+      allowResubmit: $('#fResubmit').checked,
+    };
+    if (isEdit) {
+      task.id = editingTask.id;
+      if ($('#fArchived')) task.archived = $('#fArchived').checked;
+    }
+    try {
+      await api('/api/admin/task', { task });
+      editingTask = null;
+      await loadAll();
+      toast(isEdit ? '已保存' : '任务创建好了，把链接发群里吧');
+    } catch (e) { toast(e.message); }
+  });
+  const ce = $('#cancelEdit');
+  if (ce) ce.addEventListener('click', () => { editingTask = null; renderTasks(); });
+
+  box.querySelectorAll('[data-edit]').forEach((b) => {
+    b.addEventListener('click', () => {
+      editingTask = data.tasks.find((x) => x.id === b.dataset.edit);
+      renderTasks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+  box.querySelectorAll('[data-del]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      if (!confirm('删除这个任务？该任务下所有提交和文件都会一起删除，不可恢复。')) return;
+      try { await api('/api/admin/task/delete', { id: b.dataset.del }); await loadAll(); toast('已删除'); }
+      catch (e) { toast(e.message); }
+    });
+  });
+}
+
+/* ---------------- 名单 ---------------- */
+function renderRoster() {
+  const box = $('#tab-roster');
+  box.innerHTML = `
+    <div class="form">
+      <div style="font-weight:700;margin-bottom:6px">导入 / 修改名单</div>
+      <div class="hintline" style="margin-bottom:10px">一行一个名字。也可以直接从 Excel 里复制一列粘贴进来，逗号、顿号、空格分隔都行；前面的序号会自动去掉。</div>
+      <textarea id="rosterText" placeholder="张三&#10;李四&#10;王五">${esc(data.roster.join('\n'))}</textarea>
+      <div style="display:flex;gap:9px;margin-top:11px">
+        <button class="btn" id="saveRoster">保存名单</button>
+        <button class="btn gray" id="copyRosterBtn">复制当前名单</button>
+      </div>
+      <div class="hintline" style="margin-top:9px">当前共 ${data.roster.length} 人</div>
+    </div>`;
+  $('#saveRoster').addEventListener('click', async () => {
+    try {
+      const r = await api('/api/admin/roster', { text: $('#rosterText').value });
+      await loadAll();
+      toast('名单已保存，共 ' + r.count + ' 人');
+    } catch (e) { toast(e.message); }
+  });
+  $('#copyRosterBtn').addEventListener('click', () => copy(data.roster.join('\n')));
+}
+
+/* ---------------- 设置 ---------------- */
+function renderSettings() {
+  const box = $('#tab-set');
+  box.innerHTML = `
+    <div class="form">
+      <div style="font-weight:700;margin-bottom:12px">基本设置</div>
+      <div class="f"><label>班级名称（显示在页面顶部）</label>
+        <input type="text" id="setCls" value="${esc(data.settings.className || '')}" placeholder="例如：高二(3)班"></div>
+      <div class="f"><label class="switch"><input type="checkbox" id="setOut" ${data.settings.allowOutside ? 'checked' : ''}> 允许名单外的名字提交</label>
+        <div class="hintline">关掉之后，只有名单里的人能交，能防乱填。</div></div>
+      <div class="f"><label>管理口令</label>
+        <input type="text" id="setCodeNew" placeholder="不修改就留空">
+        <div class="hintline">同学打开链接看到的是提交页面，进不来后台。后台地址是 网址 + /admin</div></div>
+      <button class="btn" id="saveSet">保存设置</button>
+    </div>
+
+    <div class="form">
+      <div style="font-weight:700;margin-bottom:10px">学生端链接</div>
+      <div class="hintline" style="margin-bottom:9px;word-break:break-all">${esc(location.origin)}/</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm gray" id="copyLink">复制学生链接</button>
+        <a class="btn sm line" style="text-decoration:none;display:inline-block" href="/" target="_blank">预览学生端</a>
+      </div>
+    </div>
+
+    <div class="form">
+      <div style="font-weight:700;margin-bottom:8px">数据备份</div>
+      <div class="hintline" style="margin-bottom:10px">交完一段时间后，建议点一次备份存到自己电脑/网盘里，万一链接出问题也不丢数据。</div>
+      <a class="btn sm line" style="text-decoration:none;display:inline-block" href="/api/admin/backup?code=${encodeURIComponent(code)}">下载数据备份</a>
+    </div>
+
+    <div class="form" style="background:#fff8f0">
+      <div style="font-weight:700;margin-bottom:6px">怎么用（三步）</div>
+      <div class="hintline" style="line-height:1.9">
+        1. 去「名单」把全班名字粘进去<br>
+        2. 去「任务管理」建一个收集任务（比如"安全教育截图"）<br>
+        3. 复制上面的学生链接发到班群，同学点开选名字、传截图<br>
+        之后你回到这里就能看到「还没交」的名单。
+      </div>
+    </div>`;
+  $('#saveSet').addEventListener('click', async () => {
+    const body = {
+      className: $('#setCls').value.trim(),
+      allowOutside: $('#setOut').checked,
+    };
+    const nc = $('#setCodeNew').value.trim();
+    if (nc) body.newCode = nc;
+    try {
+      await api('/api/admin/settings', body);
+      if (nc) { code = nc; localStorage.setItem('cc_admin', nc); }
+      await loadAll();
+      toast('设置已保存');
+    } catch (e) { toast(e.message); }
+  });
+  $('#copyLink').addEventListener('click', () => copy(location.origin + '/'));
+}
+
+/* ---------------- tab 切换 ---------------- */
+function switchTab(name) {
+  $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  ['ov', 'tasks', 'roster', 'set'].forEach((k) => {
+    const el = document.getElementById('tab-' + k);
+    if (el) el.classList.toggle('hide', k !== name);
+  });
+  if (name === 'tasks') renderTasks();
+  if (history.replaceState) history.replaceState(null, '', '#' + name);
+}
+window.switchTab = switchTab;
+$$('.tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+/* ---------------- 启动 ---------------- */
+(async function boot() {
+  const h = (location.hash || '').replace('#', '');
+  if (!code) return;
+  try {
+    await api('/api/admin/verify', {});
+    $('#login').classList.add('hide');
+    $('#main').classList.remove('hide');
+    await loadAll();
+    if (h === 'tasks' || h === 'roster' || h === 'set' || h === 'ov') switchTab(h);
+  } catch (e) {
+    localStorage.removeItem('cc_admin');
+    code = '';
+  }
+})();
+</script>
+</body>
+</html>
