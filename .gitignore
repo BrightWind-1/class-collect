@@ -1,0 +1,10 @@
+# 运行时数据，绝对不要提交
+node_modules/
+data/
+*.log
+.env
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
