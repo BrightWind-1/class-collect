@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>班级收集</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --indigo:#4f46e5;--indigo-2:#6366f1;--ink:#111827;--sub:#6b7280;
+    --line:#e8e9f2;--bg:#f4f5fa;--card:#fff;
+    --ok:#0f9d68;--ok-bg:#e7f7ef;--warn:#d97706;--warn-bg:#fef3e2;--danger:#e0484a;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+    padding-bottom:40px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 14px}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:linear-gradient(135deg,#4f46e5,#6366f1 55%,#8b5cf6);
+    color:#fff;padding:14px 0 16px;
+    border-radius:0 0 22px 22px;
+    box-shadow:0 6px 22px -10px rgba(79,70,229,.75);
+  }
+  .topbar .wrap{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .brand .ico{
+    width:36px;height:36px;border-radius:11px;flex:0 0 auto;
+    background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:19px;
+  }
+  .brand .c1{font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26vw}
+  .brand .c2{font-size:11px;opacity:.82;line-height:1.2}
+  .mebtn{
+    border:0;cursor:pointer;font-family:inherit;
+    background:rgba(255,255,255,.19);color:#fff;
+    padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;
+    display:flex;align-items:center;gap:6px;max-width:56vw;
+    backdrop-filter:blur(6px);
+  }
+  .mebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mebtn.set{background:#fff;color:var(--indigo)}
+  .mebtn:active{transform:scale(.97)}
+
+  /* ---------- 概览条 ---------- */
+  .summary{margin:14px 0 2px}
+  .sumCard{
+    background:var(--card);border-radius:16px;padding:14px 16px;
+    box-shadow:0 2px 10px -4px rgba(17,24,39,.1);
+    display:flex;align-items:center;gap:14px;
+  }
+  .ring{width:52px;height:52px;flex:0 0 auto;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--indigo)}
+  .sumTxt .a{font-weight:700;font-size:15px}
+  .sumTxt .b{font-size:12.5px;color:var(--sub);margin-top:2px}
+
+  /* ---------- 任务卡 ---------- */
+  .list{margin-top:14px;display:flex;flex-direction:column;gap:11px}
+  .task{
+    background:var(--card);border-radius:16px;overflow:hidden;
+    box-shadow:0 2px 10px -4px rgba(17,24,39,.09);
+    border:1px solid transparent;transition:.18s;
+  }
+  .task.done{border-color:#cdeedd}
+  .thead{padding:14px 15px;display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+  .tmain{flex:1;min-width:0}
+  .ttitle{font-weight:650;font-size:15.5px;word-break:break-word}
+  .tmeta{margin-top:4px;font-size:12.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:8px}
+  .tmeta .dline{color:var(--warn)}
+  .tmeta .overline{color:var(--danger)}
+  .pill{
+    flex:0 0 auto;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;
+    background:var(--warn-bg);color:var(--warn);white-space:nowrap;height:fit-content;
+  }
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .tdesc{padding:0 15px 12px;font-size:13.5px;color:#4b5563;white-space:pre-wrap;word-break:break-word}
+  .tbody{display:none;padding:0 15px 15px;border-top:1px solid var(--line);padding-top:13px}
+  .task.open .tbody{display:block}
+
+  /* 上传区 */
+  .dz{
+    display:block;border:1.6px dashed #c9cbe8;border-radius:13px;
+    padding:20px 14px;text-align:center;cursor:pointer;background:#fafaff;
+    transition:.15s;
+  }
+  .dz:active{background:#f2f2fd}
+  .dz .i{font-size:24px}
+  .dz .t{font-weight:650;font-size:14px;margin-top:4px;color:#3f3f6e}
+  .dz .s{font-size:12px;color:var(--sub);margin-top:2px}
+  .dz.hot{border-color:var(--indigo);background:#f0f0ff}
+
+  .files{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+  .fitem{
+    display:flex;align-items:center;gap:9px;background:#f7f7fb;border-radius:10px;padding:8px 10px;
+  }
+  .fitem .thumb{width:38px;height:38px;border-radius:7px;object-fit:cover;flex:0 0 auto;background:#e5e7eb}
+  .fitem .ficon{width:38px;height:38px;border-radius:7px;display:grid;place-items:center;background:#eef0ff;color:var(--indigo);font-size:16px;flex:0 0 auto}
+  .fitem .fn{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fitem .fs{font-size:11.5px;color:var(--sub);flex:0 0 auto}
+  .fitem .rm{border:0;background:transparent;color:#9ca3af;font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}
+
+  .note{margin-top:10px}
+  .note label{font-size:12.5px;color:var(--sub);display:block;margin-bottom:5px}
+  input[type=text],textarea{
+    width:100%;font-family:inherit;font-size:14.5px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;outline:none;
+  }
+  input[type=text]:focus,textarea:focus{border-color:var(--indigo-2);box-shadow:0 0 0 3px rgba(99,102,241,.13)}
+  textarea{resize:vertical;min-height:60px}
+
+  .btn{
+    width:100%;margin-top:12px;border:0;border-radius:12px;padding:13px;
+    font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+    background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;
+    box-shadow:0 8px 18px -10px rgba(79,70,229,.9);transition:.15s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.55;box-shadow:none;cursor:default}
+  .btn.ghost{background:#fff;color:var(--danger);border:1px solid #f2d6d6;box-shadow:none;font-weight:600;font-size:14px;padding:11px}
+  .btn.line{background:#fff;color:var(--indigo);border:1px solid #ddd9f8;box-shadow:none;font-weight:600;font-size:14px;padding:11px}
+
+  .subinfo{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:7px;margin-bottom:2px}
+  .subinfo b{color:var(--ok)}
+
+  /* 空状态 */
+  .empty{
+    text-align:center;padding:46px 20px;color:var(--sub);
+  }
+  .empty .e1{font-size:34px;margin-bottom:8px}
+  .empty .e2{font-size:14px}
+
+  /* ---------- 名字选择弹层 ---------- */
+  .mask{
+    position:fixed;inset:0;background:rgba(17,24,39,.42);z-index:60;
+    display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px);
+  }
+  .mask.on{display:flex}
+  .sheet{
+    background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;
+    max-height:82vh;display:flex;flex-direction:column;animation:up .22s ease;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  .sh-head{padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between}
+  .sh-head .h{font-weight:700;font-size:16px}
+  .sh-head .x{border:0;background:#f3f4f6;width:30px;height:30px;border-radius:50%;font-size:16px;color:#6b7280;cursor:pointer}
+  .sh-body{padding:0 18px 18px;overflow:auto}
+  .names{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+  .nchip{
+    border:1px solid var(--line);background:#fff;border-radius:11px;
+    padding:9px 15px;font-size:14.5px;font-family:inherit;color:var(--ink);cursor:pointer;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .nchip.on{background:var(--indigo);border-color:var(--indigo);color:#fff;font-weight:650}
+  .nchip:active{transform:scale(.96)}
+  .tip{font-size:12.5px;color:var(--sub);margin-top:10px;line-height:1.6}
+  .outside{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+    background:rgba(17,24,39,.93);color:#fff;padding:11px 20px;border-radius:12px;
+    font-size:14px;z-index:99;opacity:0;transition:.22s;pointer-events:none;max-width:86vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .foot{text-align:center;font-size:11.5px;color:#9ca3af;margin-top:26px;line-height:1.7}
+  .foot a{color:#9ca3af}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="ico">📥</div>
+      <div>
+        <div class="c1" id="clsName">班级收集</div>
+        <div class="c2">交东西 · 一目了然</div>
+      </div>
+    </div>
+    <button class="mebtn" id="meBtn"><span id="meName">选择我的名字</span><span>▾</span></button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="summary" id="summary" style="display:none">
+    <div class="sumCard">
+      <div class="ring">
+        <svg width="52" height="52"><circle cx="26" cy="26" r="21" fill="none" stroke="#eeeff7" stroke-width="6"/>
+          <circle id="ringArc" cx="26" cy="26" r="21" fill="none" stroke="#4f46e5" stroke-width="6"
+            stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="132" style="transition:stroke-dashoffset .5s"/></svg>
+        <div class="pct" id="ringPct">0%</div>
+      </div>
+      <div class="sumTxt">
+        <div class="a" id="sumTitle">还没有收集任务</div>
+        <div class="b" id="sumSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="tasks"></div>
+
+  <div class="foot">
+    数据只用于班级收集 · 班长可在后台查看提交情况
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="sheet">
+    <div class="sh-head">
+      <div class="h">你叫什么名字？</div>
+      <button class="x" id="closeSheet">✕</button>
+    </div>
+    <div class="sh-body">
+      <input type="text" id="nameSearch" placeholder="输入名字搜索…" autocomplete="off">
+      <div class="names" id="names"></div>
+      <div class="tip" id="nameTip"></div>
+      <div class="outside" id="outsideBox" style="display:none">
+        <div class="tip" style="margin:0 0 8px">名单里没有你？直接输入名字：</div>
+        <input type="text" id="nameManual" placeholder="输入你的名字">
+        <button class="btn line" id="manualOk" style="margin-top:9px">就用这个名字</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = {
+  className: '班级收集',
+  roster: [],
+  tasks: [],
+  stats: {},
+  allowOutside: true,
+  myName: localStorage.getItem('cc_name') || '',
+  mine: {},
+  drafts: {},
+  openIds: new Set(),
+  noteCache: {},
+  noteCache2: {},
+};
+
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('on'), ms || 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtSize(n) {
+  if (n < 1024) return n + 'B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + 'KB';
+  return (n / 1024 / 1024).toFixed(1) + 'MB';
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  const p = (x) => String(x).padStart(2, '0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function deadlineText(dl) {
+  if (!dl) return '';
+  const d = new Date(dl.replace(' ', 'T'));
+  if (isNaN(d)) return dl;
+  const p = (x) => String(x).padStart(2, '0');
+  const s = `${p(d.getMonth()+1)}月${p(d.getDate())}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return s;
+}
+function isOver(dl) {
+  if (!dl) return false;
+  const d = new Date(dl.replace(' ', 'T'));
+  return !isNaN(d) && Date.now() > d.getTime();
+}
+
+/* ---------------- 数据加载 ---------------- */
+async function load() {
+  const r = await fetch('/api/public').then((r) => r.json());
+  state.className = r.className || '班级收集';
+  state.roster = r.roster || [];
+  state.tasks = r.tasks || [];
+  state.stats = r.stats || {};
+  state.allowOutside = r.allowOutside !== false;
+  if (state.myName) await loadMine();
+  if (state.myName && !state.autoOpenDone) {
+    state.autoOpenDone = true;
+    const pending = state.tasks.filter((t) => !state.mine[t.id]);
+    if (pending.length === 1) state.openIds.add(pending[0].id);
+  }
+  render();
+}
+async function loadMine() {
+  if (!state.myName) return;
+  const r = await fetch('/api/my?name=' + encodeURIComponent(state.myName)).then((r) => r.json());
+  state.mine = {};
+  (r.mine || []).forEach((m) => (state.mine[m.taskId] = m));
+}
+function render() {
+  $('#clsName').textContent = state.className;
+  document.title = state.className + ' · 收集';
+  const b = $('#meBtn');
+  $('#meName').textContent = state.myName || '选择我的名字';
+  b.classList.toggle('set', !!state.myName);
+
+  // 概览
+  const total = state.tasks.length;
+  const doneN = state.tasks.filter((t) => state.mine[t.id]).length;
+  if (state.myName && total) {
+    $('#summary').style.display = '';
+    $('#sumTitle').textContent = doneN === total ? '全部交齐了，干得漂亮 🎉' : `你还有 ${total - doneN} 项没交`;
+    $('#sumSub').textContent = `本班共 ${total} 项收集任务 · 已完成 ${doneN}/${total}`;
+    const pct = Math.round((doneN / total) * 100);
+    $('#ringArc').style.strokeDashoffset = String(132 - (132 * pct) / 100);
+    $('#ringPct').textContent = pct + '%';
+  } else {
+    $('#summary').style.display = 'none';
+  }
+
+  // 任务
+  const box = $('#tasks');
+  if (!state.tasks.length) {
+    box.innerHTML = `<div class="empty"><div class="e1">🗂️</div><div class="e2">班长还没有创建收集任务<br>稍后再来看看吧</div></div>`;
+    return;
+  }
+  box.innerHTML = state.tasks.map((t) => cardHtml(t)).join('');
+  box.querySelectorAll('.thead').forEach((el) => {
+    el.addEventListener('click', () => {
+      const c = el.closest('.task');
+      const id = c.dataset.id;
+      c.classList.toggle('open');
+      if (c.classList.contains('open')) state.openIds.add(id); else state.openIds.delete(id);
+      if (c.classList.contains('open')) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+    });
+  });
+  box.querySelectorAll('[data-pick]').forEach((inp) => {
+    inp.addEventListener('change', (e) => onPick(e.target.closest('.task').dataset.id, e.target.files));
+  });
+  box.querySelectorAll('[data-drop]').forEach((dz) => {
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('hot'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('hot'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('hot');
+      onPick(dz.closest('.task').dataset.id, e.dataTransfer.files);
+    });
+  });
+  box.querySelectorAll('[data-submit]').forEach((btn) => {
+    btn.addEventListener('click', () => doSubmit(btn.closest('.task').dataset.id, btn));
+  });
+  box.querySelectorAll('[data-rm]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const tid = btn.closest('.task').dataset.id;
+      state.drafts[tid] = (state.drafts[tid] || []).filter((_, i) => i !== Number(btn.dataset.rm));
+      render();
+    });
+  });
+  box.querySelectorAll('[data-unsend]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const tid = btn.closest('.task').dataset.id;
+      if (!confirm('撤销后班长那边会显示你「未交」，确定吗？')) return;
+      const r = await fetch('/api/unsend', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: state.mine[tid].id, name: state.myName }),
+      }).then((r) => r.json());
+      if (!r.ok) return toast(r.error || '撤销失败');
+      delete state.mine[tid];
+      toast('已撤销');
+      await load();
+    });
+  });
+  box.querySelectorAll('[data-open-sheet]').forEach((b) => b.addEventListener('click', openSheet));
+  box.querySelectorAll('[data-reedit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const c = btn.closest('.task');
+      const w = c.querySelector('.editWrap');
+      if (w) {
+        w.style.display = 'block';
+        btn.style.display = 'none';
+        w.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+}
+
+function uploadHtml(t, files) {
+  return `
+    <label class="dz" data-drop>
+      <input type="file" multiple hidden data-pick>
+      <div class="i">＋</div>
+      <div class="t">点这里选文件 / 截图</div>
+      <div class="s">也可以直接把图片拖进来，或粘贴截图</div>
+    </label>
+    ${files.length ? `<div class="files">${files.map((f, i) => `
+      <div class="fitem">
+        ${f.type && f.type.indexOf('image/') === 0 ? `<img class="thumb" src="${f._preview || ''}" alt="">` : `<div class="ficon">📄</div>`}
+        <div class="fn">${esc(f.name)}</div>
+        <div class="fs">${fmtSize(f.size)}</div>
+        <button class="rm" data-rm="${i}">✕</button>
+      </div>`).join('')}</div>` : ''}
+    ${t.noteLabel ? `<div class="note"><label>${esc(t.noteLabel)}</label>
+        <input type="text" data-note placeholder="填写${esc(t.noteLabel)}" value="${esc((state.noteCache || {})[t.id] || '')}"></div>` : ''}
+    <div class="note"><label>备注（可不填）</label>
+      <textarea data-note2 placeholder="有什么要说明的写在这里">${esc((state.noteCache2 || {})[t.id] || '')}</textarea></div>
+    <button class="btn" data-submit>提交</button>`;
+}
+
+function cardHtml(t) {
+  const sub = state.mine[t.id];
+  const files = state.drafts[t.id] || [];
+  const over = isOver(t.deadline);
+  const done = !!sub;
+  const cnt = state.stats[t.id] || 0;
+  const totalPpl = state.roster.length || 0;
+  const isOpen = state.openIds.has(t.id);
+
+  const meta = [];
+  if (t.deadline) meta.push(`<span class="${over ? 'overline' : 'dline'}">${over ? '已截止' : '截止'} ${deadlineText(t.deadline)}</span>`);
+  if (totalPpl) meta.push(`<span>已交 ${cnt}/${totalPpl}</span>`);
+
+  let body = '';
+  if (done) {
+    const fl = sub.files.map((f, i) => `
+      <div class="fitem">
+        ${f.mime && f.mime.indexOf('image/') === 0
+          ? `<img class="thumb" src="/file?sid=${sub.id}&i=${i}&inline=1" alt="" loading="lazy">`
+          : `<div class="ficon">📄</div>`}
+        <div class="fn"><a href="/file?sid=${sub.id}&i=${i}" style="color:inherit;text-decoration:none">${esc(f.name)}</a></div>
+        <div class="fs">${fmtSize(f.size)}</div>
+      </div>`).join('');
+    body = `
+      <div class="subinfo"><b>✓ 已提交</b> · ${fmtTime(sub.updatedAt || sub.createdAt)}${sub.resubmits ? ` · 改过 ${sub.resubmits} 次` : ''}</div>
+      ${sub.note ? `<div style="font-size:13px;color:#4b5563;margin:6px 0 2px">备注：${esc(sub.note)}</div>` : ''}
+      <div class="files">${fl}</div>
+      ${t.allowResubmit ? `<button class="btn line" data-reedit>重新提交 / 换一个文件</button>` : ''}
+      ${t.allowResubmit ? `<button class="btn ghost" data-unsend>撤销提交</button>` : ''}
+      <div class="editWrap" style="display:none">${uploadHtml(t, files)}</div>`;
+  }
+
+  const inner = done
+    ? body
+    : (state.myName
+        ? uploadHtml(t, files)
+        : `<div class="tip" style="margin:0 0 10px">先选一下你的名字，再上传 👆</div><button class="btn" data-open-sheet>选择我的名字</button>`);
+
+  return `
+  <article class="task ${done ? 'done' : ''} ${isOpen ? 'open' : ''}" data-id="${t.id}">
+    <div class="thead">
+      <div class="tmain">
+        <div class="ttitle">${esc(t.title)}</div>
+        ${meta.length ? `<div class="tmeta">${meta.join('')}</div>` : ''}
+      </div>
+      <div class="pill ${done ? 'ok' : ''}">${done ? '✓ 已交' : '待交'}</div>
+    </div>
+    ${t.desc ? `<div class="tdesc">${esc(t.desc)}</div>` : ''}
+    <div class="tbody">${inner}</div>
+  </article>`;
+}
+
+/* ---------------- 选文件 ---------------- */
+function onPick(taskId, fileList) {
+  const arr = state.drafts[taskId] || (state.drafts[taskId] = []);
+  for (const f of Array.from(fileList || [])) {
+    if (arr.length >= 12) { toast('一次最多 12 个文件'); break; }
+    if (f.type && f.type.indexOf('image/') === 0) {
+      try { f._preview = URL.createObjectURL(f); } catch (e) {}
+    }
+    arr.push(f);
+  }
+  state.openIds.add(taskId);
+  render();
+}
+
+/* 图片压缩：截图动辄几 MB，压一下上传快很多 */
+function fileToB64(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+function loadImg(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); rej(e); };
+    img.src = url;
+  });
+}
+async function packFile(file) {
+  const isImg = file.type && file.type.indexOf('image/') === 0;
+  if (!isImg || file.type === 'image/gif' || file.size < 220 * 1024) {
+    return { name: file.name, mime: file.type || 'application/octet-stream', data: await fileToB64(file) };
+  }
+  try {
+    const img = await loadImg(file);
+    const max = 1800;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const dataUrl = cv.toDataURL('image/jpeg', 0.82);
+    const b64 = dataUrl.split(',')[1];
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    if (b64.length * 0.75 > file.size) {
+      return { name: file.name, mime: file.type, data: await fileToB64(file) };
+    }
+    return { name, mime: 'image/jpeg', data: b64 };
+  } catch (e) {
+    return { name: file.name, mime: file.type, data: await fileToB64(file) };
+  }
+}
+
+/* ---------------- 提交 ---------------- */
+async function doSubmit(taskId, btn) {
+  if (!state.myName) return openSheet();
+  const card = btn.closest('.task');
+  const files = state.drafts[taskId] || [];
+  const t = state.tasks.find((x) => x.id === taskId) || {};
+  const isFirst = !state.mine[taskId];
+  const noteEl = card.querySelector('[data-note]');
+  const noteEl2 = card.querySelector('[data-note2]');
+  let note = (noteEl2 ? noteEl2.value : '').trim();
+  if (noteEl) {
+    const v = noteEl.value.trim();
+    if (!v) {
+      if (isFirst) return toast('请填写' + t.noteLabel);
+      note = (state.mine[taskId] && state.mine[taskId].note) || note;
+    } else {
+      note = (t.noteLabel || '') + '：' + v + (note ? ' | ' + note : '');
+    }
+  }
+  if (!files.length) return toast('请至少选择一个文件');
+
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = files.length ? '正在压缩并上传…' : '提交中…';
+  try {
+    const packed = [];
+    for (let i = 0; i < files.length; i++) {
+      btn.textContent = `上传中 ${i + 1}/${files.length}…`;
+      packed.push(await packFile(files[i]));
+    }
+    btn.textContent = '提交中…';
+    const r = await fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, name: state.myName, note, files: packed }),
+    }).then((x) => x.json());
+    if (!r.ok) throw new Error(r.error || '提交失败');
+    delete state.drafts[taskId];
+    toast(r.updated ? '已更新你的提交 ✓' : '提交成功 ✓');
+    await load();
+    const nc = document.querySelector(`.task[data-id="${taskId}"]`);
+    if (nc) nc.classList.remove('open');
+  } catch (e) {
+    toast(e.message || '提交失败，请重试');
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------------- 名字弹层 ---------------- */
+function openSheet() {
+  $('#mask').classList.add('on');
+  $('#nameSearch').value = '';
+  renderNames('');
+  setTimeout(() => $('#nameSearch').focus(), 120);
+}
+function renderNames(q) {
+  const list = state.roster.filter((n) => !q || n.indexOf(q) >= 0);
+  const box = $('#names');
+  if (!state.roster.length) {
+    box.innerHTML = '';
+    $('#nameTip').textContent = '班长还没有导入名单，直接在下方输入你的名字即可。';
+    $('#outsideBox').style.display = '';
+    return;
+  }
+  box.innerHTML = list.map((n) => `<button class="nchip ${n === state.myName ? 'on' : ''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')
+    || `<div class="tip" style="margin:4px 0">没找到，换个关键词试试</div>`;
+  box.querySelectorAll('.nchip').forEach((b) => {
+    b.addEventListener('click', () => pickName(b.dataset.n));
+  });
+  $('#nameTip').textContent = `名单里有 ${state.roster.length} 人，点一下就是你自己（记在这台手机上，下次不用再选）。`;
+  $('#outsideBox').style.display = state.allowOutside ? '' : 'none';
+}
+function pickName(n) {
+  state.myName = n;
+  localStorage.setItem('cc_name', n);
+  $('#mask').classList.remove('on');
+  state.mine = {};
+  state.openIds.clear();
+  state.autoOpenDone = false;
+  load();
+}
+$('#meBtn').addEventListener('click', openSheet);
+$('#closeSheet').addEventListener('click', () => $('#mask').classList.remove('on'));
+$('#mask').addEventListener('click', (e) => { if (e.target.id === 'mask') $('#mask').classList.remove('on'); });
+$('#nameSearch').addEventListener('input', (e) => renderNames(e.target.value.trim()));
+$('#manualOk').addEventListener('click', () => {
+  const v = $('#nameManual').value.trim();
+  if (!v) return toast('请输入名字');
+  pickName(v);
+});
+
+/* 粘贴截图 */
+document.addEventListener('paste', (e) => {
+  if (!$('#mask').classList.contains('on')) {
+    const open = document.querySelector('.task.open[data-id]');
+    if (!open) return;
+    const items = (e.clipboardData && e.clipboardData.files) || [];
+    if (!items.length) return;
+    onPick(open.dataset.id, items);
+    toast('已添加粘贴的图片');
+  }
+});
+
+/* 记住备注草稿 */
+document.addEventListener('input', (e) => {
+  const card = e.target.closest && e.target.closest('.task');
+  if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.matches('[data-note]')) {
+    state.noteCache = state.noteCache || {}; state.noteCache[id] = e.target.value;
+  }
+  if (e.target.matches('[data-note2]')) {
+    state.noteCache2 = state.noteCache2 || {}; state.noteCache2[id] = e.target.value;
+  }
+});
+
+load().catch(() => toast('加载失败，请刷新页面'));
+</script>
+</body>
+</html>
