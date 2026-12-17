@@ -146,7 +146,7 @@
         '<h1>交作业，<br><span class="hero-em">也可以很轻松。</span></h1>' +
         '<p class="hero-lead">班长发布任务，你选好文件就能交。守住截止时间，也保护每一份提交。</p>' +
         '<div class="mode-callout">' +
-          '<div class="mode-callout-head"><span class="mode-letter mode-' + esc(pub.identityMode) + '">方式 ' + esc(info.tag) + '</span><span class="mode-name">' + esc(info.title) + '</span></div>' +
+          '<div class="mode-callout-head"><span class="mode-name">' + esc(info.title) + '</span></div>' +
           '<p>' + esc(modeHint(pub.identityMode, pub.allowOutside)) + '</p>' +
         '</div>' +
         '<div class="hero-actions">' +
@@ -333,7 +333,7 @@
       els.identityDialog.innerHTML = html;
       return;
     }
-    html += '<div class="dialog-head"><div><p class="dialog-kicker">身份验证 · 方式 ' + esc(info.tag) + '</p><h2 id="identityTitle">' + esc(info.title) + '</h2></div><button type="button" class="icon-btn" data-action="close-identity" aria-label="关闭">✕</button></div>' +
+    html += '<div class="dialog-head"><div><p class="dialog-kicker">身份验证</p><h2 id="identityTitle">' + esc(info.title) + '</h2></div><button type="button" class="icon-btn" data-action="close-identity" aria-label="关闭">✕</button></div>' +
       '<div class="dialog-body">';
     if (a.error) html += '<div class="inline-alert" role="alert">' + icon('shield') + '<span>' + esc(a.error) + '</span></div>';
     if (mode === 'code') {

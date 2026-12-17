@@ -165,7 +165,7 @@
       { icon: 'list', tone: 'blue', label: '收集任务', value: s.tasks.length, sub: `${open} 项进行中 · ${closed} 项已截止 · ${archived} 项归档` },
       { icon: 'inbox', tone: 'green', label: '已收提交', value: s.submissions.length, sub: `重交 ${s.submissions.reduce((sum, item) => sum + (item.resubmits || 0), 0)} 次 · 每次提交均保留最新版本` },
       { icon: 'users', tone: 'amber', label: '班级成员', value: s.roster.length, sub: s.settings.identityMode === 'code' ? `${withCode} 人已有专属码，发送后即可登录` : s.settings.identityMode === 'class' ? `${bound} 人已绑定设备，其余同学用班级码加入` : `直接选名模式 · ${s.settings.allowOutside ? '允许名单外访客' : '仅限名单内姓名'}` },
-      { icon: 'shield', tone: 'purple', label: '身份验证方式', value: `方式 ${mode.tag}`, sub: mode.title + ' · ' + (mode.tag === 'A' ? '互不混淆' : mode.tag === 'B' ? '一机一人' : '信任优先') }
+      { icon: 'shield', tone: 'purple', label: '身份验证方式', value: mode.short, sub: mode.title + ' · ' + (mode.key === 'code' ? '一人一码，互不混淆' : mode.key === 'class' ? '一机一人，班级码验证' : '信任优先，自报姓名') }
     ];
     return `<section class="stat-grid" aria-label="数据概览">${cards.map((c) => `
       <article class="stat-card stat-${c.tone}">
@@ -211,7 +211,7 @@
         </div>
         <aside class="overview-side">
           <section class="panel identity-panel">
-            <div class="identity-panel-head"><span class="mode-letter mode-${mode.key}">${esc(mode.tag)}</span><div><div class="panel-kicker">当前身份方式</div><h2>${esc(mode.title)}</h2></div></div>
+            <div class="identity-panel-head"><span class="identity-panel-icon">${icon('shield')}</span><div><div class="panel-kicker">当前身份方式</div><h2>${esc(mode.title)}</h2></div></div>
             <p>${esc(mode.desc)}</p>
             <div class="identity-facts">
               <div><span>班级</span><strong>${esc(s.settings.className)}</strong></div>
@@ -312,19 +312,62 @@
     }).join('');
   }
 
+  function taskProgress(s, task) {
+    const subs = s.submissions.filter((sub) => sub.taskId === task.id);
+    const submittedKeys = new Set();
+    const rosterKeys = new Set(s.roster.map((member) => member.name.toLowerCase()));
+    const outside = [];
+    const seenOutside = new Set();
+    for (const sub of subs) {
+      const key = String(sub.name || '').toLowerCase();
+      submittedKeys.add(key);
+      if (!rosterKeys.has(key) && !seenOutside.has(key)) { seenOutside.add(key); outside.push(sub.name); }
+    }
+    const members = s.roster.map((member) => ({ name: member.name, done: submittedKeys.has(member.name.toLowerCase()) }));
+    const missing = members.filter((m) => !m.done).map((m) => m.name);
+    return { members, outside, done: members.length - missing.length, missing, total: members.length };
+  }
+
+  function renderProgressPanel(s, task) {
+    const p = taskProgress(s, task);
+    if (!p.total && !p.outside.length) {
+      return `<section class="progress-panel" aria-label="提交进度"><div class="progress-head"><div><h3>谁交了，谁还没交</h3><p>还没有导入班级名单。先到「名单」页导入全班姓名，这里就会自动对照出谁交了、谁还没交。</p></div></div></section>`;
+    }
+    const chips = p.members.map((m) => `<span class="student-chip ${m.done ? 'is-done' : 'is-missing'}" title="${esc(m.name)} · ${m.done ? '已提交' : '未提交'}">${m.done ? `<span class="chip-check">${icon('check')}</span>` : ''}<span class="chip-name">${esc(m.name)}</span></span>`).join('');
+    const outsideChips = p.outside.map((name) => `<span class="student-chip is-done is-outside" title="${esc(name)} · 名单外提交"><span class="chip-check">${icon('check')}</span><span class="chip-name">${esc(name)}</span><span class="chip-tag">名单外</span></span>`).join('');
+    const allDone = p.total > 0 && p.missing.length === 0;
+    return `<section class="progress-panel" aria-label="谁交了谁没交">
+      <div class="progress-head">
+        <div>
+          <h3>谁交了，谁还没交</h3>
+          <div class="progress-legend">
+            <span class="legend-item legend-done"><i></i>已交 ${p.done} 人</span>
+            <span class="legend-item legend-missing"><i></i>未交 ${p.missing.length} 人</span>
+            <span class="legend-item legend-total">名单共 ${p.total} 人</span>
+            ${p.outside.length ? `<span class="legend-item legend-outside">名单外已交 ${p.outside.length} 人</span>` : ''}
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="copy-missing" data-task="${esc(task.id)}">${icon('copy')} 复制未交名单</button>
+      </div>
+      <div class="student-chips">${chips}${outsideChips}</div>
+      ${allDone ? `<p class="progress-all-done">${icon('check')} 名单上的同学都已经提交了。</p>` : ''}
+    </section>`;
+  }
+
   function renderSubmissions(s) {
     const selected = state.subTaskFilter !== 'all' ? findTask(state.subTaskFilter) : null;
     const options = ['<option value="all">全部任务</option>', ...s.tasks.map((t) => `<option value="${esc(t.id)}" ${state.subTaskFilter === t.id ? 'selected' : ''}>${esc(t.title)}</option>`)].join('');
     const count = filteredSubmissions(s).length;
     return `<section class="panel tab-panel">
-      <div class="panel-head"><div><div class="panel-kicker">提交总览</div><h2>提交记录 <span class="count-pill" id="submissionCount">${count}</span></h2><p>查看同学提交的文件与备注；选择具体任务后，可以导出提交统计、未交名单或整包下载附件。</p></div></div>
+      <div class="panel-head"><div><div class="panel-kicker">提交总览</div><h2>提交记录 <span class="count-pill" id="submissionCount">${count}</span></h2><p>查看谁交了、谁还没交；选择具体任务后，可以复制未交名单、导出提交统计或整包下载附件。</p></div></div>
       <div class="toolbar">
         <label class="select-wrap"><span class="sr-only">按任务筛选</span><select class="input select" id="subTaskFilter">${options}</select></label>
         <label class="search-wrap"><span class="search-icon">${icon('list')}</span><span class="sr-only">搜索提交</span><input class="input" id="subSearch" type="search" maxlength="80" placeholder="搜索姓名、备注或文件名…" value="${esc(state.subSearch)}" autocomplete="off"></label>
         <div class="toolbar-actions">
-          ${selected ? `<button type="button" class="btn btn-secondary btn-sm" data-action="export-csv" data-task="${esc(selected.id)}" data-only="0">${icon('download')} 提交统计 CSV</button><button type="button" class="btn btn-secondary btn-sm" data-action="export-csv" data-task="${esc(selected.id)}" data-only="1">${icon('list')} 未交名单 CSV</button><button type="button" class="btn btn-primary btn-sm" data-action="export-zip" data-task="${esc(selected.id)}" ${selected.submissionCount ? '' : 'disabled'}>${icon('download')} 打包下载附件</button>` : `<span class="toolbar-hint">${icon('file')} 在上方选择一个具体任务，即可导出 CSV / ZIP</span>`}
+          ${selected ? `<button type="button" class="btn btn-secondary btn-sm" data-action="copy-missing" data-task="${esc(selected.id)}">${icon('copy')} 复制未交名单</button><button type="button" class="btn btn-secondary btn-sm" data-action="export-csv" data-task="${esc(selected.id)}" data-only="0">${icon('download')} 提交统计 CSV</button><button type="button" class="btn btn-secondary btn-sm" data-action="export-csv" data-task="${esc(selected.id)}" data-only="1">${icon('list')} 未交名单 CSV</button><button type="button" class="btn btn-primary btn-sm" data-action="export-zip" data-task="${esc(selected.id)}" ${selected.submissionCount ? '' : 'disabled'}>${icon('download')} 打包下载附件</button>` : `<span class="toolbar-hint">${icon('file')} 在上方选择一个具体任务，即可查看谁没交、复制未交名单或导出 CSV / ZIP</span>`}
         </div>
       </div>
+      ${selected ? renderProgressPanel(s, selected) : ''}
       <div class="table-wrap"><table class="data-table sub-table"><thead><tr><th>提交人</th><th>任务</th><th>提交时间</th><th>附件</th><th>备注</th><th class="align-right">操作</th></tr></thead><tbody id="submissionRows">${renderSubmissionRowsHtml(s)}</tbody></table></div>
     </section>`;
   }
@@ -362,7 +405,7 @@
       const m = CC.modeInfo(key);
       return `<label class="mode-option ${mode === key ? 'is-selected' : ''}" data-mode-option="${key}">
         <input type="radio" name="settingsMode" value="${key}" ${mode === key ? 'checked' : ''}>
-        <span class="mode-option-top"><span class="mode-letter mode-${key}">${m.tag}</span><span class="mode-radio" aria-hidden="true"></span></span>
+        <span class="mode-option-top"><span class="mode-radio" aria-hidden="true"></span></span>
         <strong>${esc(m.title)}</strong><small>${esc(m.desc)}</small>
       </label>`;
     };
@@ -386,7 +429,7 @@
       modeExtra = `<div class="mode-extra">
         <div class="mode-extra-head"><div><strong>直接选名</strong><p>学生在提交端直接点选或填写自己的姓名。无需邀请码或密码，适合自愿提交、彼此信任的班级。</p></div></div>
         <label class="check-row allow-outside-row" data-allow-outside ${mode === 'open' ? '' : 'hidden'}><input type="checkbox" id="allowOutside" ${st.allowOutside ? 'checked' : ''}><span><strong>允许名单外的同学提交</strong><small>开启后，学生可以手动输入不在班级名单里的姓名，以独立访客身份提交。关闭则只能从名单中选择。</small></span></label>
-        <div class="inline-alert warning">${icon('shield')} <span>直接选名模式无法验证姓名归属，也无法阻止他人冒用姓名。请只在不需要严格区分提交人的场景使用；如需可信身份，请改用方式 A 或 B。</span></div>
+        <div class="inline-alert warning">${icon('shield')} <span>直接选名模式无法验证姓名归属，也无法阻止他人冒用姓名。请只在不需要严格区分提交人的场景使用；如需可信身份，请改用「每人专属码」或「班级码 + 设备绑定」。</span></div>
       </div>`;
     }
     const codeSummary = s.roster.length ? (withCodes === s.roster.length ? '全部成员均已生成' : `${s.roster.length - withCodes} 人尚未生成`) : '名单为空';
@@ -852,6 +895,23 @@
     });
   }
 
+  async function copyMissingNames(taskId) {
+    if (!state.summary) return;
+    const task = findTask(taskId);
+    if (!task) { CC.toast('任务不存在或已被删除', 'error'); return; }
+    if (!state.summary.roster.length) { CC.toast('还没有导入班级名单', 'info'); return; }
+    const p = taskProgress(state.summary, task);
+    const text = p.missing.length
+      ? `【${task.title}】未交名单（${p.missing.length} 人）：${p.missing.join('、')}`
+      : `【${task.title}】名单上的 ${p.total} 位同学都已提交。`;
+    try {
+      await CC.copyText(text);
+      CC.toast(p.missing.length ? `已复制未交名单（${p.missing.length} 人）` : '已复制：名单上的同学都已提交', 'success');
+    } catch (error) {
+      CC.toast('复制失败，请手动选择文本复制', 'error');
+    }
+  }
+
   async function exportCsv(taskId, onlyMissing) {
     const task = findTask(taskId);
     if (!task) { CC.toast('任务不存在或已被删除', 'error'); return; }
@@ -993,6 +1053,7 @@
     if (action === 'toggle-archive') { await toggleArchive(btn.dataset.id); return; }
     if (action === 'delete-submission') { await deleteSubmissionById(btn.dataset.id); return; }
     if (action === 'export-zip') { await exportZip(btn.dataset.task); return; }
+    if (action === 'copy-missing') { await copyMissingNames(btn.dataset.task); return; }
     if (action === 'export-csv') { await exportCsv(btn.dataset.task, btn.dataset.only === '1'); return; }
     if (action === 'generate-missing' || action === 'generate-missing-inline') { await generateCodes('generateMissing'); return; }
     if (action === 'reset-all-codes') { await generateCodes('resetAll'); return; }

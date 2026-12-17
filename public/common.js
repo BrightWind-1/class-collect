@@ -197,9 +197,9 @@
   }
 
   var MODES = {
-    code: { key: 'code', tag: 'A', title: '每人专属码', short: '专属码', desc: '每人一个专属码，身份互不混淆，适合需要严格区分提交人的场景。' },
-    class: { key: 'class', tag: 'B', title: '班级码 + 设备绑定', short: '班级码', desc: '班级码只用来验证成员身份，每台设备绑定一位同学，默认只能绑定一次。' },
-    open: { key: 'open', tag: 'C', title: '直接选择姓名', short: '直接选名', desc: '最简单的方式：直接选择或填写名字。适合自愿提交、互相信任的班级；不保证姓名真实。' }
+    code: { key: 'code', title: '每人专属码', short: '专属码', desc: '每人一个专属码，身份互不混淆，适合需要严格区分提交人的场景。' },
+    class: { key: 'class', title: '班级码 + 设备绑定', short: '班级码', desc: '班级码只用来验证成员身份，每台设备绑定一位同学，默认只能绑定一次。' },
+    open: { key: 'open', title: '直接选择姓名', short: '直接选名', desc: '最简单的方式：直接选择或填写名字。适合自愿提交、互相信任的班级；不保证姓名真实。' }
   };
 
   function modeInfo(mode) { return MODES[mode] || MODES.open; }
