@@ -1,6 +1,6 @@
 {
   "name": "class-collect",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "零依赖班级收作业工具：三种身份模式、流式上传、完整备份恢复与管理员工作台",
   "main": "server.js",
